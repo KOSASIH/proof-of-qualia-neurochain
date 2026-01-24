@@ -1,0 +1,20 @@
+groups:
+  - name: qualia_alerts
+    rules:
+      - alert: HighQualiaMintRate
+        expr: rate(qualia_mints_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High qualia minting rate detected"
+          description: "Qualia mints are spiking: {{ $value }} per second"
+
+      - alert: AIModelAccuracyLow
+        expr: ai_empathy_accuracy < 0.7
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "AI empathy model accuracy is low"
+          description: "Accuracy dropped to {{ $value }}%"
