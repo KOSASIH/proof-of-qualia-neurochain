@@ -1,7 +1,7 @@
 hashlib
 random
 numpy
-tensorflow==2.10.0
+tensorflow==2.12.1
 mne==1.0.0  # For EEG simulation
 pytest  # For testing
 fastapi==0.104.1
