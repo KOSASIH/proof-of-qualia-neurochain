@@ -1,13 +1,42 @@
 version: '3.8'
 
+# Secrets for secure env vars (e.g., passwords, keys)
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt  # Create this file with a secure password
+  jwt_secret:
+    file: ./secrets/jwt_secret.txt   # Create this file with a random secret
+  grafana_admin_pass:
+    file: ./secrets/grafana_admin_pass.txt  # Create this file with admin password
+
 services:
-  # Blockchain Node (Hardhat for local Ethereum simulation)
+  # Reverse Proxy (Traefik for routing and SSL termination)
+  traefik:
+    image: traefik:v2.10
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8081:8080"  # Traefik dashboard
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+    networks:
+      - qualia-net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.traefik.rule=Host(`traefik.localhost`)"
+      - "traefik.http.routers.traefik.service=api@internal"
+    profiles:
+      - production  # Only in prod for SSL
+
+  # Blockchain Node (Hardhat with advanced config for mining and gas)
   blockchain:
     build:
       context: ./contracts
       dockerfile: Dockerfile
     ports:
-      - "8545:8545"  # RPC port
+      - "8545:8545"
     networks:
       - qualia-net
     healthcheck:
@@ -15,10 +44,70 @@ services:
       interval: 30s
       timeout: 10s
       retries: 5
+      start_period: 10s
     environment:
       - NODE_ENV=development
+      - HARDHAT_CHAIN_ID=31337
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+    volumes:
+      - blockchain-data:/app/data  # Persist chain state
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.blockchain.rule=Host(`blockchain.localhost`)"
+      - "traefik.http.services.blockchain.loadbalancer.server.port=8545"
 
-  # Backend API Server (FastAPI with AI and Web3)
+  # Database (PostgreSQL with advanced tuning and backups)
+  db:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    networks:
+      - qualia-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qualia_user -d qualia_db"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    environment:
+      - POSTGRES_DB=qualia_db
+      - POSTGRES_USER=qualia_user
+      - POSTGRES_PASSWORD_FILE=/run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - db-backups:/backups  # For automated backups
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.25'
+    user: postgres  # Security: Run as non-root
+
+  # Redis Cache (For session and qualia data caching)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - qualia-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}  # Secure with env
+    environment:
+      - REDIS_PASSWORD=secure_redis_pass  # Use secret in prod
+
+  # Backend API Server (FastAPI with scaling, caching, and metrics)
   backend:
     build:
       context: ./backend
@@ -28,22 +117,41 @@ services:
     depends_on:
       blockchain:
         condition: service_healthy
-    volumes:
-      - ./ai_training/empathy_model.h5:/app/empathy_model.h5  # Mount trained model
-      - qualia-data:/app/data  # Persistent volume for qualia logs
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       - qualia-net
-    environment:
-      - WEB3_PROVIDER=http://blockchain:8545
-      - CONTRACT_ADDRESS=0xYourDeployedAddress  # Set after deployment
-      - SECRET_KEY=super_secret_qualia_key
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
       interval: 30s
       timeout: 10s
       retries: 5
+    environment:
+      - WEB3_PROVIDER=http://blockchain:8545
+      - CONTRACT_ADDRESS=0xYourDeployedAddress
+      - DATABASE_URL=postgresql://qualia_user:secure_qualia_pass@db:5432/qualia_db
+      - REDIS_URL=redis://:secure_redis_pass@redis:6379
+      - SECRET_KEY_FILE=/run/secrets/jwt_secret
+    secrets:
+      - jwt_secret
+    volumes:
+      - ./ai_training/empathy_model.h5:/app/empathy_model.h5
+      - qualia-data:/app/data
+      - ./backend:/app  # Mount for live reload in dev
+    deploy:
+      replicas: 2  # Scale for load
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.75'
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.backend.rule=Host(`api.localhost`)"
+      - "traefik.http.services.backend.loadbalancer.server.port=8001"
 
-  # Frontend dApp (Nginx serving static files)
+  # Frontend dApp (Nginx with advanced config for SPA routing)
   frontend:
     build:
       context: ./frontend
@@ -56,27 +164,135 @@ services:
       - qualia-net
     environment:
       - API_URL=http://backend:8001
+      - NODE_ENV=production
+    volumes:
+      - ./frontend:/usr/share/nginx/html  # Mount for live updates
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.frontend.rule=Host(`app.localhost`)"
+      - "traefik.http.services.frontend.loadbalancer.server.port=80"
 
-  # AI Worker (Background service for training/updating models)
+  # AI Worker (Background service with GPU support and scheduling)
   ai-worker:
     build:
       context: ./ai_training
       dockerfile: Dockerfile
     depends_on:
       - backend
-    volumes:
-      - ./ai_training/empathy_model.h5:/app/empathy_model.h5
-      - qualia-data:/app/data
+      - db
     networks:
       - qualia-net
     environment:
       - BACKEND_URL=http://backend:8001
-    command: ["python", "continuous_trainer.py"]  # Runs ongoing training
+      - DATABASE_URL=postgresql://qualia_user:secure_qualia_pass@db:5432/qualia_db
+    volumes:
+      - ./ai_training/empathy_model.h5:/app/empathy_model.h5
+      - qualia-data:/app/data
+      - ./ai_training:/app  # Mount for live code
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          devices:
+            - driver: nvidia  # GPU support if available
+              count: 1
+              capabilities: [gpu]
+    command: ["python", "continuous_trainer.py"]
+    profiles:
+      - ai  # Optional profile to run only when needed
+
+  # Prometheus (Metrics collection with advanced config)
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - qualia-net
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.25'
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.prometheus.rule=Host(`metrics.localhost`)"
+      - "traefik.http.services.prometheus.loadbalancer.server.port=9090"
+
+  # Grafana (Dashboards with pre-loaded configs)
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD_FILE=/run/secrets/grafana_admin_pass
+      - GF_USERS_ALLOW_SIGN_UP=false
+    secrets:
+      - grafana_admin_pass
+    networks:
+      - qualia-net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.25'
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.grafana.rule=Host(`dashboards.localhost`)"
+      - "traefik.http.services.grafana.loadbalancer.server.port=3000"
+
+  # Optional: Alertmanager for Prometheus alerts
+  alertmanager:
+    image: prom/alertmanager:latest
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/config.yml:ro
+    networks:
+      - qualia-net
+    command:
+      - '--config.file=/etc/alertmanager/config.yml'
+    profiles:
+      - monitoring  # Enable with --profile monitoring
 
 networks:
   qualia-net:
     driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: qualia-bridge  # Custom bridge for isolation
 
 volumes:
   qualia-data:
+    driver: local
+  db-data:
+    driver: local
+  redis-data:
+    driver: local
+  blockchain-data:
+    driver: local
+  prometheus-data:
+    driver: local
+  grafana-data:
+    driver: local
+  db-backups:
     driver: local
