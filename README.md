@@ -1,6 +1,14 @@
 # proof-of-qualia-neurochain
 A prototype blockchain framework for Proof-of-Qualia consensus, simulating neuro-minting via BCI data integration. Includes smart contracts, qualia verification algorithms, and AI training modules to explore human cognition as currency in a post-AI economy.
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://docker.com)
+[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
+[![Node.js](https://img.shields.io/badge/Node.js-16+-blue.svg)](https://nodejs.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-red.svg)](https://fastapi.tiangolo.com)
+[![Web3](https://img.shields.io/badge/Web3-6.15+-orange.svg)](https://web3js.readthedocs.io)
+[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.10+-orange.svg)](https://tensorflow.org)
+[![Coverage](https://codecov.io/gh/KOSASIH/proof-of-qualia-neurochain/branch/main/graph/badge.svg)](https://codecov.io/gh/KOSASIH/proof-of-qualia-neurochain)
 
 # Proof-of-Qualia-Neurochain
 
