@@ -1,0 +1,32 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "alert_rules.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          # - alertmanager:9093  # Add if using Alertmanager
+
+scrape_configs:
+  - job_name: 'qualia-backend'
+    static_configs:
+      - targets: ['backend:8001']
+    metrics_path: '/metrics'  # Custom endpoint we'll add
+
+  - job_name: 'qualia-blockchain'
+    static_configs:
+      - targets: ['blockchain:8545']
+    scrape_interval: 30s
+
+  - job_name: 'qualia-frontend'
+    static_configs:
+      - targets: ['frontend:80']
+    metrics_path: '/metrics'  # If added to Nginx
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
