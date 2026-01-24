@@ -1,0 +1,48 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Proof-of-Qualia Monitoring",
+    "tags": ["qualia", "blockchain", "ai"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Qualia Mints Over Time",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(qualia_mints_total[5m])",
+            "legendFormat": "Mints/sec"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}
+      },
+      {
+        "id": 2,
+        "title": "AI Empathy Accuracy",
+        "type": "singlestat",
+        "targets": [
+          {
+            "expr": "ai_empathy_accuracy",
+            "legendFormat": "Accuracy"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}
+      },
+      {
+        "id": 3,
+        "title": "Blockchain Gas Usage",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "blockchain_gas_used",
+            "legendFormat": "Gas"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 8}
+      }
+    ],
+    "time": {"from": "now-1h", "to": "now"},
+    "refresh": "5s"
+  }
+}
