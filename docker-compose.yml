@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  # Blockchain Node (Hardhat for local Ethereum simulation)
+  blockchain:
+    build:
+      context: ./contracts
+      dockerfile: Dockerfile
+    ports:
+      - "8545:8545"  # RPC port
+    networks:
+      - qualia-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8545"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    environment:
+      - NODE_ENV=development
+
+  # Backend API Server (FastAPI with AI and Web3)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    depends_on:
+      blockchain:
+        condition: service_healthy
+    volumes:
+      - ./ai_training/empathy_model.h5:/app/empathy_model.h5  # Mount trained model
+      - qualia-data:/app/data  # Persistent volume for qualia logs
+    networks:
+      - qualia-net
+    environment:
+      - WEB3_PROVIDER=http://blockchain:8545
+      - CONTRACT_ADDRESS=0xYourDeployedAddress  # Set after deployment
+      - SECRET_KEY=super_secret_qualia_key
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Frontend dApp (Nginx serving static files)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - qualia-net
+    environment:
+      - API_URL=http://backend:8001
+
+  # AI Worker (Background service for training/updating models)
+  ai-worker:
+    build:
+      context: ./ai_training
+      dockerfile: Dockerfile
+    depends_on:
+      - backend
+    volumes:
+      - ./ai_training/empathy_model.h5:/app/empathy_model.h5
+      - qualia-data:/app/data
+    networks:
+      - qualia-net
+    environment:
+      - BACKEND_URL=http://backend:8001
+    command: ["python", "continuous_trainer.py"]  # Runs ongoing training
+
+networks:
+  qualia-net:
+    driver: bridge
+
+volumes:
+  qualia-data:
+    driver: local
