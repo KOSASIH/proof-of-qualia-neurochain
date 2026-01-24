@@ -30,6 +30,20 @@ A prototype blockchain framework for Proof-of-Qualia consensus, simulating neuro
 [![React](https://img.shields.io/badge/React-18+-61DAFB?logo=react)](https://reactjs.org/)
 [![WebSockets](https://img.shields.io/badge/WebSockets-API-010101?logo=websocket)](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets)
 
+## Related International Institutions
+
+[![World Bank](https://img.shields.io/badge/World%20Bank-Global%20Development-007ACC)](https://www.worldbank.org/)
+[![United Nations](https://img.shields.io/badge/United%20Nations-Global%20Policy-009EDB)](https://www.un.org/)
+[![IEEE](https://img.shields.io/badge/IEEE-AI%20%26%20Neuroscience-00629B)](https://www.ieee.org/)
+[![WHO](https://img.shields.io/badge/WHO-Health%20%26%20Neuroscience-0093D5)](https://www.who.int/)
+[![OECD](https://img.shields.io/badge/OECD-AI%20Economy-003366)](https://www.oecd.org/)
+[![World Economic Forum](https://img.shields.io/badge/World%20Economic%20Forum-Future%20of%20Work-1F2E3D)](https://www.weforum.org/)
+[![UNESCO](https://img.shields.io/badge/UNESCO-AI%20Ethics-0072BC)](https://en.unesco.org/)
+[![ITU](https://img.shields.io/badge/ITU-Digital%20Tech-0071BC)](https://www.itu.int/)
+[![ISO](https://img.shields.io/badge/ISO-Standards-001F3F)](https://www.iso.org/)
+[![European Commission](https://img.shields.io/badge/European%20Commission-AI%20Regulation-003399)](https://ec.europa.eu/)
+[![IMF](https://img.shields.io/badge/IMF-Global%20Currency-0074BA)](https://www.imf.org/)
+
 # Proof-of-Qualia-Neurochain
 
 > **Proof-of-Qualia-Neurochain** is a revolutionary decentralized system redefining value through human cognition. In a post-AI world, "qualia" (subjective experiences like emotion and intuition) becomes currency, backed by verified neural data. Mint neuro-tokens via BCI interfaces, train empathetic AI, and transact on a qualia-powered blockchain. This repo provides a full-stack, production-ready implementation with advanced features like real-time WebSockets, AI retraining, monitoring, and scalable orchestration.
