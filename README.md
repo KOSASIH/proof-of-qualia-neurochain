@@ -207,4 +207,3 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ---
 
 **Live and Functional**: This README is interactive – try the commands above to experience Proof-of-Qualia in action. For issues, open a [GitHub Issue](https://github.com/KOSASIH/proof-of-qualia-neurochain/issues). 🚀
-```
